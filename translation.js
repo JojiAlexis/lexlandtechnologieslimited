@@ -56,6 +56,7 @@ const translations = {
         'contact_rc': 'Company Registration (RC)',
         'lang_heading': 'Choose Your <em>Language</em>',
         'lang_sub': 'Select your preferred language to browse our services and solutions in your native tongue.',
+        'lang_heading_small': 'Language',
         'testi_label': 'Testimonials',
         'testi_title': 'What Our <em>Clients Say</em>',
         'testi_1_text': '"Lexland Technologies delivered a clean and professional website for my business. The quality exceeded my expectations,highly recommended."',
@@ -187,6 +188,7 @@ const translations = {
         'contact_title': '¿Listo para <em>Hacer Crecer</em> su Negocio?',
         'contact_sub': 'Contáctenos hoy y analicemos cómo Lexland Technologies puede ayudarlo.',
         'footer_desc': 'Construyendo soluciones digitales inteligentes para empresas modernas en Nigeria y más allá.',
+        'footer_brand_sub': 'Technologies Limited',
         'footer_quick_links': 'Enlaces Rápidos',
         'footer_services': 'Servicios',
         'contact_email': 'Correo electrónico',
@@ -195,6 +197,7 @@ const translations = {
         'contact_rc': 'Registro de empresa (RC)',
         'lang_heading': 'Elija su <em>Idioma</em>',
         'lang_sub': 'Seleccione su idioma preferido para explorar nuestros servicios en su lengua materna.',
+        'lang_heading_small': 'Idioma',
         'testi_label': 'Testimonios',
         'testi_title': 'Lo que dicen nuestros <em>clientes</em>',
         'testi_1_text': '"Lexland Technologies entregó un sitio web limpio y profesional para mi negocio. La calidad superó mis expectativas, muy recomendado."',
@@ -326,6 +329,7 @@ const translations = {
         'contact_title': 'Prêt à <em>Développer</em> Votre Entreprise ?',
         'contact_sub': 'Contactez-nous aujourd\'hui pour discuter de la façon dont nous pouvons vous aider.',
         'footer_desc': 'Développer des solutions numériques intelligentes pour les entreprises modernes au Nigeria et au-delà.',
+        'footer_brand_sub': 'Technologies Limited',
         'footer_quick_links': 'Liens Rapides',
         'footer_services': 'Services',
         'contact_email': 'Email',
@@ -334,6 +338,7 @@ const translations = {
         'contact_rc': 'Enregistrement de la société (RC)',
         'lang_heading': 'Choisissez Votre <em>Langue</em>',
         'lang_sub': 'Sélectionnez votre langue préférée pour parcourir nos services dans votre langue maternelle.',
+        'lang_heading_small': 'Langue',
         'testi_label': 'Témoignages',
         'testi_title': 'Ce que disent nos <em>clients</em>',
         'testi_1_text': '"Lexland Technologies a livré un site Web propre et professionnel pour mon entreprise. La qualité a dépassé mes attentes, vivement recommandé."',
@@ -465,6 +470,7 @@ const translations = {
         'contact_title': 'Bereit, Ihr Geschäft zu <em>Vergrößern</em>?',
         'contact_sub': 'Kontaktieren Sie uns noch heute, um zu besprechen, wie wir Ihnen helfen können.',
         'footer_desc': 'Intelligente digitale Lösungen für moderne Unternehmen in Nigeria und darüber hinaus bauen.',
+        'footer_brand_sub': 'Technologies Limited',
         'footer_quick_links': 'Schnelllinks',
         'footer_services': 'Dienstleistungen',
         'contact_email': 'E-Mail',
@@ -473,6 +479,7 @@ const translations = {
         'contact_rc': 'Handelsregister (RC)',
         'lang_heading': 'Wählen Sie Ihre <em>Sprache</em>',
         'lang_sub': 'Wählen Sie Ihre bevorzugte Sprache, um unsere Dienste in Ihrer Muttersprache zu durchsuchen.',
+        'lang_heading_small': 'Sprache',
         'testi_label': 'Testimonials',
         'testi_title': 'Was unsere <em>Kunden sagen</em>',
         'testi_1_text': '"Lexland Technologies hat eine saubere und professionelle Website für mein Unternehmen geliefert. Die Qualität hat meine Erwartungen übertroffen, sehr empfehlenswert."',
@@ -562,52 +569,71 @@ const translations = {
  * Updates all elements with the [data-i18n] attribute
  * @param {string} lang - The selected language name
  */
+const supportedLanguages = ['English', 'Spanish', 'French', 'German'];
+
+function getStoredLanguage() {
+    try {
+        const stored = localStorage.getItem('lang');
+        return stored && translations[stored] ? stored : 'English';
+    } catch (error) {
+        return 'English';
+    }
+}
+
 function translatePage(lang) {
-    requestAnimationFrame(() => {
-        const elements = document.querySelectorAll('[data-i18n]');
-        const dict = translations[lang];
-        
-        if (!dict) return;
+    const selectedLang = translations[lang] ? lang : 'English';
+    const dict = translations[selectedLang];
 
-        elements.forEach(el => {
-            const key = el.getAttribute('data-i18n');
-            if (dict[key]) {
-                el.innerHTML = dict[key];
-            }
-        });
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (!key) return;
 
-        // Update data-i18n for the hero stats section if present
-        const heroStats = document.querySelector('.hero-stats');
-        if (heroStats) {
-            heroStats.querySelectorAll('.stat-label').forEach(el => {
-                const key = el.getAttribute('data-i18n');
-                if (dict[key]) el.textContent = dict[key];
-            });
+        if (!el.hasAttribute('data-i18n-original')) {
+            el.setAttribute('data-i18n-original', el.innerHTML);
+        }
+
+        if (dict[key]) {
+            el.innerHTML = dict[key];
+        } else if (translations.English[key]) {
+            el.innerHTML = translations.English[key];
+        } else if (el.hasAttribute('data-i18n-original')) {
+            el.innerHTML = el.getAttribute('data-i18n-original');
         }
     });
 
-    // Sync with any Alpine.js components on the page
-    // Persist to local storage
-    localStorage.setItem('lang', lang);
+    try {
+        localStorage.setItem('lang', selectedLang);
+    } catch (error) {
+        // Translation still works when storage is unavailable.
+    }
+
+    document.documentElement.lang = ({
+        English: 'en',
+        Spanish: 'es',
+        French: 'fr',
+        German: 'de'
+    })[selectedLang];
+
+    window.dispatchEvent(new CustomEvent('languagechange', { detail: { language: selectedLang } }));
 }
 
-// --- Implementation to make the translation system work ---
+window.translations = translations;
+window.supportedLanguages = supportedLanguages;
+window.translatePage = translatePage;
 
 document.addEventListener('DOMContentLoaded', () => {
-    // 1. Get the language from local storage or set a default (e.g., 'English')
-    let currentLang = localStorage.getItem('lang') || 'English';
-
-    // 2. Apply translations on page load
+    const currentLang = getStoredLanguage();
     translatePage(currentLang);
 
-    // 3. Set the language selector to the current language (if a selector exists)
-    //    This assumes you have an HTML element with id="language-selector" (e.g., a <select> tag)
-    const langSelector = document.getElementById('language-selector');
-    if (langSelector) {
+    const langSelectors = document.querySelectorAll('#language-selector, [data-language-selector]');
+    langSelectors.forEach(langSelector => {
         langSelector.value = currentLang;
+        langSelector.addEventListener('change', event => translatePage(event.target.value));
+    });
+});
 
-        // 4. Add an event listener to update translations when the language selection changes
-        langSelector.addEventListener('change', (event) => {
-            translatePage(event.target.value);
-        });
+window.addEventListener('storage', event => {
+    if (event.key === 'lang' && translations[event.newValue]) {
+        translatePage(event.newValue);
     }
+});

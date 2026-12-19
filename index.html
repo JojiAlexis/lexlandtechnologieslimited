@@ -5,11 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>LEXLAND TECHNOLOGIES LIMITED</title>
     <meta name="google-site-verification" content="googleabb8eaf5dcc2a7c0"/>
-    <link rel="stylesheet" href="Style.css">
+    <link rel="stylesheet" href="style.css">
     <!-- Tailwind CSS: Utility-first styling framework -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Translation Data and Logic -->
-    <script src="translations.js"></script>
+    <script src="translation.js"></script>
     <!-- Alpine.js: Lightweight framework for reactive UI logic -->
     <script>
       (function() {
@@ -183,7 +183,7 @@
       <template x-for="stat in stats" :key="stat.label">
         <div class="stat-item">
           <div class="stat-num"><span x-text="stat.current"></span><span class="symbol" x-text="stat.suffix === '+' ? '+' : ''"></span></div>
-          <div class="stat-label" data-i18n="stat.label" x-text="translations[currentLang][stat.label]"></div>
+          <div class="stat-label" x-text="translations[currentLang][stat.label]"></div>
         </div>
       </template>
     </div>
