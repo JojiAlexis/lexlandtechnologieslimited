@@ -1,44 +1,52 @@
 <?php
-if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    // Get form fields and remove whitespace
-    $name = strip_tags(trim($_POST["name"]));
-    $email = filter_var(trim($_POST["email"]), FILTER_SANITIZE_EMAIL);
-    $phone = isset($_POST["phone"]) ? strip_tags(trim($_POST["phone"])) : "N/A";
-    $service = isset($_POST["service"]) ? strip_tags(trim($_POST["service"])) : "General Inquiry";
-    $message = trim($_POST["message"]);
+declare(strict_types=1);
 
-    // Check that data was sent to the mailer
-    if (empty($name) || empty($message) || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        http_response_code(400);
-        echo "Please complete the form and try again.";
-        exit;
-    }
+header('Content-Type: application/json; charset=UTF-8');
 
-    // Set the recipient email address
-    $recipient = "lexlandtec@gmail.com";
-    $subject = "New Quote Request from $name";
-
-    // Build the email content
-    $email_content = "Name: $name\n";
-    $email_content .= "Email: $email\n";
-    $email_content .= "Phone: $phone\n";
-    $email_content .= "Service: $service\n\n";
-    $email_content .= "Message:\n$message\n";
-
-    // Build the email headers
-    $email_headers = "From: $email" . "\r\n";
-    $email_headers .= "Reply-To: $email" . "\r\n";
-
-    // Send the email
-    if (mail($recipient, $subject, $email_content, $email_headers)) {
-        http_response_code(200);
-        echo "Thank You! Your message has been sent.";
-    } else {
-        http_response_code(500);
-        echo "Oops! Something went wrong and we couldn't send your message.";
-    }
-} else {
-    http_response_code(403);
-    echo "There was a problem with your submission, please try again.";
+function respond(int $status, string $message): void
+{
+    http_response_code($status);
+    echo json_encode(['success' => $status >= 200 && $status < 300, 'message' => $message], JSON_UNESCAPED_SLASHES);
+    exit;
 }
-?>
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    header('Allow: POST');
+    respond(405, 'Please submit the contact form.');
+}
+
+if (!empty(trim((string) ($_POST['website'] ?? '')))) {
+    respond(200, 'Thank you! Your message has been received.');
+}
+
+$name = trim(strip_tags((string) ($_POST['name'] ?? '')));
+$email = trim((string) ($_POST['email'] ?? ''));
+$message = trim((string) ($_POST['message'] ?? ''));
+
+if ($name === '' || $message === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    respond(400, 'Please complete all fields with a valid email address.');
+}
+
+if (strlen($name) > 100 || strlen($email) > 254 || strlen($message) > 5000) {
+    respond(413, 'One or more fields are too long.');
+}
+
+$email = filter_var($email, FILTER_SANITIZE_EMAIL);
+$name = str_replace(["\r", "\n"], ' ', $name);
+$message = str_replace("\r\n", "\n", $message);
+
+$recipient = 'lexlandtec@gmail.com';
+$subject = 'Website inquiry from ' . $name;
+$emailContent = "Name: {$name}\nEmail: {$email}\n\nMessage:\n{$message}\n";
+$headers = [
+    'From: Lexland Website <noreply@lexlandtechnologieslimited.com>',
+    'Reply-To: ' . $email,
+    'Content-Type: text/plain; charset=UTF-8',
+    'X-Mailer: PHP/' . phpversion(),
+];
+
+if (mail($recipient, $subject, $emailContent, implode("\r\n", $headers))) {
+    respond(200, 'Thank you! Your message has been sent.');
+}
+
+respond(500, 'We could not send your message. Please try again or email lexlandtec@gmail.com.');

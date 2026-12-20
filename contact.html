@@ -22,11 +22,11 @@
 <body class="bg-[#0c0f1a]">
 
 <!-- NAV -->
-<nav x-data="{ 
+<nav x-data="{
     mobileMenuOpen: false,
     isLight: localStorage.getItem('theme') === 'light',
     currentLang: localStorage.getItem('lang') || 'English'
-  }" 
+  }"
   x-init="
     $watch('isLight', val => { document.documentElement.classList.toggle('light-theme', val); localStorage.setItem('theme', val ? 'light' : 'dark'); });
     $watch('currentLang', val => translatePage(val));
@@ -50,19 +50,19 @@
 
         <!-- Language Selector Desktop -->
         <div class="relative" x-data="{ langOpen: false }">
-          <button @click="langOpen = !langOpen" @click.away="langOpen = false" 
+          <button @click="langOpen = !langOpen" @click.away="langOpen = false"
                   class="text-gray-300 hover:text-brand transition-colors p-2 flex items-center gap-2 text-sm font-medium">
             <span x-text="currentLang === 'English' ? '🇺🇸' : currentLang === 'Spanish' ? '🇪🇸' : currentLang === 'French' ? '🇫🇷' : '🇩🇪'"></span>
             <span x-text="currentLang" class="hidden lg:inline"></span>
             <svg class="w-4 h-4 transition-transform" :class="langOpen ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
           </button>
-          <div x-show="langOpen" 
+          <div x-show="langOpen"
                x-transition:enter="transition ease-out duration-100"
                x-transition:enter-start="opacity-0 scale-95"
                x-transition:enter-end="opacity-100 scale-100"
                class="absolute right-0 mt-2 w-36 bg-[#0c0f1a] border border-white/10 rounded-xl shadow-xl overflow-hidden z-50">
             <template x-for="lang in ['English', 'Spanish', 'French', 'German']">
-              <button @click="currentLang = lang; langOpen = false" 
+              <button @click="currentLang = lang; langOpen = false"
                       class="w-full text-left px-4 py-2.5 text-xs text-gray-300 hover:bg-brand/10 hover:text-brand flex items-center gap-2 transition-colors">
                 <span x-text="lang === 'English' ? '🇺🇸' : lang === 'Spanish' ? '🇪🇸' : lang === 'French' ? '🇫🇷' : '🇩🇪'"></span>
                 <span x-text="lang"></span>
@@ -72,8 +72,8 @@
         </div>
 
         <!-- Theme Toggle Desktop -->
-        <button @click="isLight = !isLight" 
-                class="text-gray-300 hover:text-brand transition-colors p-2 flex items-center" 
+        <button @click="isLight = !isLight"
+                class="text-gray-300 hover:text-brand transition-colors p-2 flex items-center"
                 title="Toggle Light/Dark Theme">
           <svg x-show="!isLight" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
           <svg x-show="isLight" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
@@ -95,7 +95,7 @@
       </div>
     </div>
   </div>
-  <div x-show="mobileMenuOpen" 
+  <div x-show="mobileMenuOpen"
        x-transition:enter="transition ease-out duration-300"
        x-transition:enter-start="opacity-0 -translate-y-4"
        x-transition:enter-end="opacity-100 translate-y-0"
@@ -109,7 +109,7 @@
       <p class="text-[10px] font-bold text-gray-400 uppercase tracking-[0.15em] mb-4">Language</p>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <template x-for="lang in ['English', 'Spanish', 'French', 'German']">
-          <button @click="currentLang = lang; translatePage(lang)" 
+          <button @click="currentLang = lang; translatePage(lang)"
                   :class="currentLang === lang ? 'border-brand text-brand bg-brand/5' : 'border-white/10 text-gray-400'"
                   class="flex items-center justify-center gap-2 px-3 py-2.5 border rounded-xl text-xs font-bold transition-all">
             <span x-text="lang === 'English' ? '🇺🇸' : lang === 'Spanish' ? '🇪🇸' : lang === 'French' ? '🇫🇷' : '🇩🇪'"></span>
@@ -165,27 +165,57 @@
       </div>
     </div>
 
-    <form class="contact-form reveal" 
-          x-data="{ 
-            status: 'Send Message', 
+    <form class="contact-form reveal"
+          action="send-email.php"
+          method="post"
+          accept-charset="UTF-8"
+          x-data="{
+            status: 'Send Message',
             showSuccess: false,
-            submit() {
+            submitting: false,
+            async submit() {
+              if (this.submitting) return;
+              this.submitting = true;
               this.status = 'Sending...';
-              fetch('send-email.php', { method: 'POST', body: new FormData(this.$el) })
-              .then(res => {
-                if(res.ok) { 
-                  this.showSuccess = true; 
-                  this.status = 'Message Sent ✓'; 
-                  this.$el.reset(); 
+              const form = this.$el;
+              try {
+                const response = await fetch(form.action, {
+                  method: 'POST',
+                  body: new FormData(form),
+                  headers: { 'Accept': 'application/json' }
+                });
+                const data = await response.json().catch(() => ({}));
+
+                if (response.ok) {
+                  this.showSuccess = true;
+                  this.status = 'Message Sent ✓';
+                  form.reset();
+                } else if ([404, 405, 501].includes(response.status)) {
+                  const fields = new FormData(form);
+                  const subject = encodeURIComponent('Website inquiry from ' + fields.get('name'));
+                  const body = encodeURIComponent(
+                    'Name: ' + fields.get('name') + '\n' +
+                    'Email: ' + fields.get('email') + '\n\n' +
+                    fields.get('message')
+                  );
+                  window.location.href = 'mailto:lexlandtec@gmail.com?subject=' + subject + '&body=' + body;
+                  this.status = 'Opening email app...';
+                } else {
+                  this.status = data.message || 'Error! Try again';
                 }
-                else { this.status = 'Error! Try again'; }
-                setTimeout(() => { this.status = 'Send Message'; }, 3000);
-              }).catch(() => { this.status = 'Network Error'; setTimeout(() => { this.status = 'Send Message'; }, 3000); });
+              } catch (_) {
+                this.status = 'Unable to send';
+              } finally {
+                this.submitting = false;
+                setTimeout(() => {
+                  if (!this.showSuccess) this.status = 'Send Message';
+                }, 3000);
+              }
             }
           }" @submit.prevent="submit">
       <!-- Success Popup -->
       <template x-teleport="body">
-        <div x-show="showSuccess" 
+        <div x-show="showSuccess"
              x-transition:enter="transition ease-out duration-300"
              x-transition:enter-start="opacity-0 scale-90"
              x-transition:enter-end="opacity-100 scale-100"
@@ -202,19 +232,20 @@
 
       <div class="form-row">
         <div class="form-group">
-          <label>Full Name</label>
-          <input type="text" name="name" placeholder="John Doe" required />
+          <label for="contact-name">Full Name</label>
+          <input id="contact-name" type="text" name="name" placeholder="John Doe" maxlength="100" autocomplete="name" required />
         </div>
         <div class="form-group">
-          <label>Email Address</label>
-          <input type="email" name="email" placeholder="john@example.com" required />
+          <label for="contact-email">Email Address</label>
+          <input id="contact-email" type="email" name="email" placeholder="john@example.com" maxlength="254" autocomplete="email" required />
         </div>
       </div>
       <div class="form-group">
-        <label>Message</label>
-        <textarea name="message" placeholder="Tell us about your project…" required></textarea>
+        <label for="contact-message">Message</label>
+        <textarea id="contact-message" name="message" placeholder="Tell us about your project…" maxlength="5000" required></textarea>
       </div>
-      <button type="submit" class="btn-submit" x-text="status"></button>
+      <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;">
+      <button type="submit" class="btn-submit" :disabled="submitting" x-text="status" aria-live="polite"></button>
     </form>
   </div>
 </section>
